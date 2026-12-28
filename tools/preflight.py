@@ -64,8 +64,8 @@ def windows_version(exe: Path) -> str:
         "(Get-Item -LiteralPath $env:PINCHECK_EDA_EXE -ErrorAction Stop).VersionInfo.ProductVersion",
         env={**os.environ, "PINCHECK_EDA_EXE": str(exe.resolve())},
     )
-    match = re.search(rb"\b\d+\.\d+\.\d+(?:\.\d+)?\b", data)
-    return match[0].decode() if match else ""
+    match = re.search(rb"\b[vV]?(\d+\.\d+\.\d+(?:\.\d+)?)\b", data)
+    return match[1].decode() if match else ""
 
 
 def find_eda(explicit: Path | None) -> tuple[Path, str] | None:
@@ -148,4 +148,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Windows 终端直接显示时沿用控制台编码。管道和日志默认统一为 UTF-8。
+    if sys.platform == "win32" and not sys.stdout.isatty() and not os.getenv("PYTHONIOENCODING"):
+        sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

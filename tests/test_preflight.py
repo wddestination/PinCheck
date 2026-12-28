@@ -13,6 +13,17 @@ from tools import preflight
 
 
 class EditorChecks(unittest.TestCase):
+    @patch.object(preflight, "run")
+    def test_windows_metadata(self, run):
+        for raw, expected in (
+            (b"V4.1.70\r\n", "4.1.70"),
+            (b"2.2.43.4\r\n", "2.2.43.4"),
+            (b"no version", ""),
+        ):
+            with self.subTest(version=raw):
+                run.return_value = raw
+                self.assertEqual(preflight.windows_version(Path("lceda-pro.exe")), expected)
+
     def test_numeric_version_order(self):
         self.assertLess(preflight.version_tuple("4.1.69.99"), preflight.MIN_EDA)
         self.assertEqual(preflight.version_tuple("4.1.70"), preflight.MIN_EDA)
