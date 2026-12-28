@@ -30,3 +30,6 @@
 按 [多窗口协作](docs/GIT.md#多窗口协作) 分工。新任务用 `claim` 登记文件，中断前用 `note` 写恢复点。接续别人的任务先确认对方已停工或移交，再用 `take` 换号。收尾前追加 `read.md`，重读并合入最新进度，核对提交后用 `release` 释放。
 
 原始工程只读，私有输入放 `private/`，本机记录放 `out/`。交接记录不构成报名、发布、改工程或开始正式开发的授权。
+## C 窗口独立复核
+
+- 2026-12-28 按 `python tools/preflight.py` 与 `python -m unittest discover -s tests -v` 验证，预检通过，32 项测试全部通过。STM32-LAB 仅覆盖练习网表与三目标编译，不能替代 BoardPilot B1–B3 产品验收。可复用失败证据为 WrongRead（初始化与读取脚不一致）、SwapBus（SCL/SDA 角色互换仍可编译）和缺少目标宏（应判待确认并停止）。B1–B3 仍缺真实副本、模型调用、硬件显示与改题核准。
