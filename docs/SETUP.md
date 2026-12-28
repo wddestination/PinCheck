@@ -12,7 +12,8 @@ CLI 是嘉立创 EDA 桌面客户端提供的命令行入口。练习只需使�
 | Python | 3.11.2 | 准备期脚本使用标准库 |
 | 嘉立创 EDA 专业版 | Windows x64，已从 2.2.43.4 升至 4.1.140 | 高于内置 CLI 的最低版本 4.1.70。已在独立会话验证连接、版本匹配和工程重开 |
 | 官方 [easyeda-cli](https://github.com/easyeda/easyeda-cli-skill) | 已安装到本机 Codex，运行过检测脚本 | [555 练习与复测记录](CLI-PRACTICE.md) |
-| Keil | 系统有 µVision 安装记录 | 未编译、未烧录。源码核对阶段不依赖烧录器 |
+| Keil | 已读到 µVision 5.43.1.0 和 4.02 的程序版本 | 案例拟用 µVision 5。只查了安装和依赖，未编译、未烧录 |
+| STM32F1 芯片支持包 | 已安装 [Keil STM32F1xx_DFP 2.4.1](https://www.keil.arm.com/packs/stm32f1xx_dfp-keil/versions/)，包描述含 STM32F103C8 | 包内标准外设库的 GPIO 头文件和实现均标为 V3.6.2。文件与许可核对见 [依赖与公开范围](CASES.md#依赖与公开范围) |
 | 模型 | 尚未选择或验证 | 不存放真实密钥，不声明兼容性 |
 
 ## 重复检查
