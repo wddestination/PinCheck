@@ -36,18 +36,23 @@ class HandoffTests(unittest.TestCase):
         self.assertRegex(ticket, r"^[0-9a-f]{8}$")
         return ticket
 
-    def concurrent_claims(self, *files):
-        start = Barrier(len(files), timeout=10)
+    def concurrent_commands(self, *commands):
+        start = Barrier(len(commands), timeout=10)
 
-        def worker(index, path):
+        def worker(command):
             start.wait()
-            return self.invoke("claim", f"窗口{index}", f"检查{index}", path)
+            return self.invoke(*command)
 
-        with ThreadPoolExecutor(max_workers=len(files)) as pool:
-            results = list(pool.map(worker, range(len(files)), files))
+        with ThreadPoolExecutor(max_workers=len(commands)) as pool:
+            results = list(pool.map(worker, commands))
         for result in results:
             self.assertNotIn("Traceback", result.stderr)
         return results
+
+    def concurrent_claims(self, *files):
+        return self.concurrent_commands(*[
+            ("claim", f"窗口{i}", f"检查{i}", path) for i, path in enumerate(files)
+        ])
 
     def test_empty_list_is_read_only(self):
         self.cli("list")
@@ -64,10 +69,13 @@ class HandoffTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, "-X", "utf8", "tools/handoff.py"],
             cwd=self.root, capture_output=True, encoding="utf-8", timeout=15,
-            env=dict(os.environ, GIT_DIR=foreign, GIT_WORK_TREE=foreign),
+            env=dict(os.environ, GIT_DIR=foreign, GIT_WORK_TREE=foreign,
+                     GIT_INDEX_FILE=foreign + ".index"),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("project-root", result.stdout)
+        self.assertNotIn("D  read.md", result.stdout)
+        self.assertNotIn("?? read.md", result.stdout)
         self.assertFalse((self.root / "out/handoff.sqlite3").exists())
 
     def test_same_file_has_one_winner(self):
@@ -122,3 +130,26 @@ class HandoffTests(unittest.TestCase):
         self.cli("release", ticket)
         self.assertNotIn(ticket, self.cli("list"))
         self.claim("乙", "docs/材料 说明.md")
+
+    def test_take_changes_owner_and_retires_old_ticket(self):
+        old = self.claim("窗口甲", "docs/待核对.md", "read.md")
+        self.cli("note", old, "已查第一项，第二项待核")
+        new = self.cli("take", old, "窗口乙").strip()
+        self.assertRegex(new, r"^[0-9a-f]{8}$")
+        self.assertNotEqual(old, new)
+        for command in (("release", old), ("note", old, "覆盖"), ("add", old, "file.md")):
+            self.cli(*command, success=False)
+        board = self.cli("list")
+        for field in (new, "窗口乙", "核对资料来源", "docs/待核对.md", "read.md", "第二项待核"):
+            self.assertIn(field, board)
+        self.assertNotIn(old, board)
+        self.cli("claim", "窗口丙", "检查", "read.md", success=False)
+        self.cli("release", new)
+        self.claim("窗口丙", "read.md")
+
+    def test_only_one_window_can_take_a_ticket(self):
+        old = self.claim("窗口甲", "docs/PLAN.md")
+        results = self.concurrent_commands(("take", old, "窗口乙"), ("take", old, "窗口丙"))
+        winners = [r for r in results if r.returncode == 0]
+        self.assertEqual(len(winners), 1, results)
+        self.assertIn(winners[0].stdout.strip(), self.cli("list"))

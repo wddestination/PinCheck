@@ -4,6 +4,7 @@ import argparse
 from contextlib import closing
 from datetime import datetime
 import json
+import os
 from pathlib import Path, PureWindowsPath
 import secrets
 import sqlite3
@@ -12,6 +13,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "out" / "handoff.sqlite3"
+GIT_PATH_VARS = {
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_SHALLOW_FILE", "GIT_PREFIX", "GIT_NAMESPACE",
+}
 
 
 def resource(raw: str) -> str:
@@ -52,10 +57,12 @@ def show_claims() -> None:
 
 
 def change(args: argparse.Namespace) -> None:
+    if args.action in ("claim", "take") and not args.owner.strip():
+        raise ValueError("请填写可区分窗口的短名。")
     paths = (resource(s) for s in getattr(args, "files", []))
     wanted = {path.casefold(): path for path in paths}
     new = args.action == "claim"
-    key = secrets.token_hex(4) if new else args.id
+    key = None if new else args.id
     if new:
         DB.parent.mkdir(exist_ok=True)
     mode = "rwc" if new else "rw"
@@ -69,9 +76,17 @@ def change(args: argparse.Namespace) -> None:
             )""")
         rows = {r["id"]: r for r in db.execute("SELECT * FROM claims")}
         if not new and key not in rows:
-            raise ValueError("认领编号不存在。请先运行 list 核对。")
+            raise ValueError("编号不存在或已移交。请先运行 list 核对，勿继续操作旧任务。")
+        if new or args.action == "take":
+            # 在同一事务内换号，旧窗口恢复时不能用缓存的编号释放新窗口的任务。
+            key = secrets.token_hex(4)
+            while key in rows:
+                key = secrets.token_hex(4)
         now = datetime.now().astimezone().isoformat(timespec="minutes")
-        if args.action == "release":
+        if args.action == "take":
+            db.execute("UPDATE claims SET id = ?, owner = ?, updated = ? WHERE id = ?",
+                       (key, args.owner, now, args.id))
+        elif args.action == "release":
             db.execute("DELETE FROM claims WHERE id = ?", (key,))
         elif args.action == "note":
             db.execute("UPDATE claims SET note = ?, updated = ? WHERE id = ?", (args.text, now, key))
@@ -96,11 +111,15 @@ def status() -> None:
     print("\n【Git 现场】")
     if not (ROOT / ".git").exists() or (ROOT / "private/PinCheck.git/HEAD").is_file():
         raise ValueError("请先按 docs/GIT.md 核对仓库与历史。")
+    # 只隔离只读查询的子进程，不改用户终端。尤其不能把外部索引当作共享暂存区。
+    env = {k: v for k, v in os.environ.items() if k not in GIT_PATH_VARS}
+    if len(env) != len(os.environ):
+        print("已忽略终端中的 Git 路径变量。执行写入命令前请核实终端指向本工作区。")
     for command in (["status", "--short", "--branch"], ["log", "-3", "--oneline"]):
         result = subprocess.run(
             ["git", "--no-optional-locks", "--git-dir=.git", "--work-tree=.",
              "-c", "core.quotepath=false", *command],
-            cwd=ROOT, capture_output=True, timeout=15, check=True,
+            cwd=ROOT, env=env, capture_output=True, timeout=15, check=True,
         )
         print(result.stdout.decode("utf-8", errors="replace").rstrip())
 
@@ -120,6 +139,9 @@ def main() -> int:
     note = commands.add_parser("note", help="更新本次恢复点")
     note.add_argument("id")
     note.add_argument("text")
+    take = commands.add_parser("take", help="确认原窗口停工或移交后接手，保留恢复点并换号")
+    take.add_argument("id", help="原编号")
+    take.add_argument("owner", help="接手窗口的短名")
     release = commands.add_parser("release", help="结束本次登记，不改工作文件")
     release.add_argument("id")
     args = parser.parse_args()
