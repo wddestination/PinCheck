@@ -13,6 +13,26 @@ git --git-dir=private/PinCheck.git --work-tree=. log -3 --oneline
 
 本页其余示例中的 `git` 也按上面的形式替换。普通克隆里没有这个私有目录，直接用标准 Git 命令。若两个目录都有提交，先核对各自的 HEAD 和工作区，不要自动合并或初始化另一条历史。
 
+## 备份和恢复为普通仓库
+
+以下步骤适用于初始工作区，完全在本地执行。Git bundle 是包含提交历史的单文件备份，不包括尚未提交的文件、私有工程或生成报告。每次新建备份请改用未占用的文件名，防止覆盖旧备份。备份含 Git 作者信息，请勿公开分发。
+
+```powershell
+git --git-dir=private/PinCheck.git --work-tree=. bundle create private/PinCheck-snapshot.bundle --all
+git --git-dir=private/PinCheck.git --work-tree=. bundle verify private/PinCheck-snapshot.bundle
+```
+
+恢复时在一个全新的同级目录中克隆，切勿覆盖当前工作区。将示例中的文件名换成所需的实际快照名。
+
+```powershell
+git clone --branch main private/PinCheck-snapshot.bundle ../PinCheck-restored
+git -C ../PinCheck-restored fsck --full
+git -C ../PinCheck-restored log -3 --oneline
+git -C ../PinCheck-restored status --short --branch
+```
+
+核实提交号和文件后，选择一个工作区继续开发，避免两边各自提交。恢复出的普通仓库会把本地 bundle 设为 `origin`，该地址只供恢复使用。对外推送前务必检查实际目标。
+
 ## 每次改动
 
 在项目根目录执行。以下以修改准备计划为例，实际操作时用本次涉及的路径替换它。

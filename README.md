@@ -16,6 +16,15 @@
 | 保存进度、检查提交、准备开源 | [Git 工作流](docs/GIT.md) |
 | 让后续 AI 助手接续开发 | [项目协作约定](AGENTS.md) |
 
+在项目根目录执行以下两条命令即可检查本地准备情况。使用 Python 3.11 或更新版本和 Git，无需安装第三方 Python 包。
+
+```powershell
+python tools/preflight.py
+python -m unittest discover -s tests -v
+```
+
+默认只读取 EDA 程序的版本信息。要验证实际连接，请打开新版专业版的练习窗口后运行 `python tools/preflight.py --doctor`。这些测试只覆盖准备工具，不能代替参赛案例。
+
 ## 预期使用方式
 
 1. 用户指定一份嘉立创 EDA 工程和一份配套的 STM32 固件，提出问题，例如“这个按键为什么没反应？”

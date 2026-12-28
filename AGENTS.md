@@ -25,6 +25,6 @@
 
 ## 验证与交付
 
-- 准备期在根目录运行 `python tools/preflight.py`，按输出区分仓库检查和外部依赖。暂存后运行 `git diff --cached --check` 并审阅 `git diff --cached`。提交后确认分支状态与最近一次提交。
+- 准备期在根目录运行 `python tools/preflight.py` 和 `python -m unittest discover -s tests -v`，按输出区分仓库检查和外部依赖。暂存后运行 `git diff --cached --check` 并审阅 `git diff --cached`。提交后确认分支状态与最近一次提交。
 - 开发期每个功能覆盖正常、故意错配、信息不足三种情况。单元测试、真实 EDA 联调、真实模型调用和实物验证分开记录。修复缺陷时补回归测试，记录复现命令和结果。
 - 交付前对照 [官方活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) 复核中文 README、目标验收表、至少三个可运行案例、真实开发记录、演示视频及统一话题。只声明已验证的能力。
