@@ -23,20 +23,22 @@ CLI 是嘉立创 EDA 桌面客户端提供的命令行入口。练习只需使�
 | `python tools/preflight.py` | 检查 Python、Git 提交、忽略规则与参赛话题。Windows 上额外读取 EDA 文件版本，默认不启动 EDA |
 | `python tools/preflight.py --doctor` | 从常见安装目录和 PATH 选择版本最高的客户端，版本合格时执行官方连接检测 |
 | `python tools/preflight.py --eda "完整路径\lceda-pro.exe" --doctor` | 将占位路径换为可信客户端的实际路径，只检测这一份安装 |
-| `python -m unittest discover -s tests -v` | 运行离线测试。使用构造的 CLI 响应覆盖成功、连接失败、版本异常等情况 |
+| `python -m unittest discover -s tests -v` | 在临时目录用本机 Git 仓库的副本验证版本管理与忽略规则。用构造的 CLI 响应验证成功、连接失败和版本异常，不调用编辑器 |
 
-退出码 `0` 表示所要求的检查通过。默认模式下 EDA 是提示项，单看退出码不能确定已连上编辑器。`1` 表示仓库或 Python 检查失败。`2` 表示参数错误，或通过 `--eda`、`--doctor` 明确要求的 EDA 检查未通过。忽略规则检查只核对典型路径和索引，不能替代提交前的人工保密检查。
+预检脚本退出码 `0` 表示所要求的检查通过。默认模式下 EDA 是提示项，单看退出码不能确定已连上编辑器。`1` 表示仓库或 Python 检查失败。`2` 表示参数错误，或通过 `--eda`、`--doctor` 明确要求的 EDA 检查未通过。忽略规则检查只核对典型路径和索引，不能替代提交前的人工保密检查。
+
+预检只接受完整的三段或四段数字版本号，可带前缀 `V` 或 `v`。检查结果出现未知版本时，先核对文件属性和官方说明，避免误启动旧客户端。多版本并存时，优先用 `--eda` 指定已核实的路径。
 
 ## 使 CLI 可用
 
 1. 先另存并备份原版本的本地工程，保留可回退的副本。通过 [软件下载页](https://lceda.cn/page/download) 获取当前的**嘉立创 EDA 专业版桌面客户端**，按官方说明完成安装。不要直接用新版覆盖唯一的旧工程。
-2. 打开新版客户端，创建独立练习工程。重新打开 PowerShell，以便终端加载新的 PATH。若存在多个安装位置，用目标程序的完整路径。
+2. 打开新版客户端，创建独立练习工程。重新打开 PowerShell，以便终端加载新的 PATH。先在项目根目录运行 `python tools/preflight.py --doctor`。若存在多个安装位置，用目标程序的完整路径。
 3. 在 PowerShell 运行以下只读命令。若命令不在 PATH，使用 `& '实际安装目录\lceda-pro.exe' doctor` 形式。旧版程序可能把 CLI 参数当作普通启动请求，先核实版本。
 
 ```powershell
-lceda-pro --help
-lceda-pro doctor
-lceda-pro session list
+lceda-pro --help | Out-String
+lceda-pro doctor | Out-String
+lceda-pro session list | Out-String
 ```
 
 | 现象 | 判断与下一步 |
@@ -47,7 +49,8 @@ lceda-pro session list
 | `versionMatch` 为假 | 编辑器与调用的 CLI 版本不匹配，核对实际运行的可执行文件 |
 | 已连接且版本匹配 | 核对练习窗口的会话，继续官方练习。此结果只说明连接可用 |
 
-4. 按 [赛事主页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) 的 CLI 练习要求测试。记录客户端版本、练习内容、预期及实际结果。练习工程与参赛代码分开保存。不要把会话清单、带用户名的路径、客户工程名称、账号信息或原始日志直接提交到仓库。
+4. 仅在确认目标为独立练习窗口后，按 [赛事主页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) 的「报名前必做」使用当页提示词练习。官方示例是用 555 定时器控制灯光明暗渐变的电路，包含电池供电与 Type-C 充电。练习工程与参赛代码分开保存，不下单、不上传原有工程。
+5. 在 [准备期验证](ACCEPTANCE.md#准备期验证) 记录日期、客户端版本、连接和版本匹配结果、练习目标、实际输出及未完成项。不要把会话清单、带用户名的路径、客户工程名称、账号信息或原始日志直接提交到仓库。
 
 ## 通过立项后的首次联调
 
