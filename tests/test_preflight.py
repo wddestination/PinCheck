@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,9 @@ class EditorChecks(unittest.TestCase):
         for raw, expected in (
             (b"V4.1.70\r\n", "4.1.70"),
             (b"2.2.43.4\r\n", "2.2.43.4"),
+            (b"  v4.1.105.1  \r\n", "4.1.105.1"),
+            (b"4.1.70.1.5", ""),
+            (b"build 9.0.1 (2.2.43.4)", ""),
             (b"no version", ""),
         ):
             with self.subTest(version=raw):
@@ -56,6 +60,18 @@ class EditorChecks(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "4.1.70"):
             preflight.check_eda(None, True)
         run.assert_not_called()
+
+    @patch.object(preflight.sys, "platform", "win32")
+    @patch.object(preflight, "run", return_value=b"build 9.0.1 (2.2.43.4)")
+    def test_ambiguous_metadata_does_not_launch_doctor(self, run):
+        with TemporaryDirectory() as temp:
+            exe = Path(temp) / "lceda-pro.exe"
+            exe.touch()
+            with self.assertRaisesRegex(ValueError, "可识别版本"):
+                preflight.check_eda(exe, True)
+        # 唯一允许的调用是读取文件版本。
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0], "powershell.exe")
 
     @patch.object(preflight.sys, "platform", "win32")
     @patch.object(preflight, "run")

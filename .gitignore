@@ -1,6 +1,7 @@
 # Local inputs, credentials and generated reports
 /private/
 /out/
+*.bundle
 .env
 .env.*
 !.env.example

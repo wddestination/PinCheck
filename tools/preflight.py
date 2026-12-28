@@ -15,27 +15,58 @@ LOCAL_GIT = Path("private/PinCheck.git")
 MIN_EDA = (4, 1, 70)
 
 
-def run(*command: str, check: bool = True, env: dict[str, str] | None = None) -> bytes:
+def run(*command: str, env: dict[str, str] | None = None) -> bytes:
     return subprocess.run(
-        command, cwd=ROOT, capture_output=True, timeout=15, check=check, env=env
+        command, cwd=ROOT, capture_output=True, timeout=15, check=True, env=env
     ).stdout
 
 
 def git_command() -> list[str]:
     """空的根仓库与独立历史共存时使用独立历史，常规克隆仍使用标准 Git。"""
     git = ["git", "--no-optional-locks"]
+    root = [*git, "--git-dir=.git", "--work-tree=."]
     if (ROOT / LOCAL_GIT / "HEAD").is_file():
-        if (ROOT / ".git").exists() and run(
-            *git, "--git-dir=.git", "rev-parse", "--verify", "--quiet", "HEAD", check=False
-        ):
-            raise ValueError("检测到两份 Git 历史，请先按 docs/GIT.md 核对各自的 HEAD。")
+        if (ROOT / ".git").exists():
+            # 新分支可能尚无 HEAD 提交，其他分支和暂存区仍可能保存用户工作。
+            try:
+                run(*root, "symbolic-ref", "--quiet", "HEAD")
+                if run(*root, "for-each-ref", "--count=1") or run(*root, "ls-files", "-z"):
+                    raise ValueError("根仓库已有引用或暂存内容，请先按 docs/GIT.md 核对两份仓库。")
+            except subprocess.CalledProcessError:
+                raise ValueError("无法确认根仓库为空，请先按 docs/GIT.md 核对仓库状态。") from None
         print("[Git] 使用独立历史 private/PinCheck.git")
-        git += [f"--git-dir={LOCAL_GIT.as_posix()}", "--work-tree=."]
-    else:
-        if not (ROOT / ".git").exists():
-            raise ValueError("项目目录没有 Git 元数据，请使用完整克隆。")
-        git += ["--git-dir=.git", "--work-tree=."]
-    return git
+        return [*git, f"--git-dir={LOCAL_GIT.as_posix()}", "--work-tree=."]
+    if not (ROOT / ".git").exists():
+        raise ValueError("项目目录没有 Git 元数据，请使用完整克隆。")
+    return root
+
+
+def check_ignore_rules(git: list[str]) -> None:
+    """用固定的 ASCII 路径探测规则，忽略个人配置，不能依赖本机 info/exclude 保护私有文件。"""
+    private = {
+        "private/board.eprj3", "private/notes.txt", "out/report.md", "out/data.json",
+        ".env", ".env.local", "test.key", "backup.bundle",
+    }
+    public = {
+        ".env.example", "examples/board.eprj3", "examples/page.esch2",
+        "examples/main.c", "examples/main.h", "examples/Project.uvprojx",
+    }
+    paths = sorted(private | public)
+    report = run(
+        *git, "-c", "core.excludesFile=", "check-ignore", "--verbose", "--non-matching",
+        "--no-index", "--", *paths,
+    )
+    # verbose 会列出反向规则（如 !.env.example），无匹配时来源、行号和模式均为空。
+    for path, line in zip(paths, report.decode().splitlines(), strict=True):
+        rule, _, actual = line.rpartition("\t")
+        source, _, pattern = rule.split(":", 2)
+        ignored = bool(pattern) and not pattern.startswith("!")
+        if actual != path:
+            raise ValueError("无法核对 Git 忽略规则的返回顺序。")
+        if path in private and (not ignored or source != ".gitignore"):
+            raise ValueError(f"根目录 .gitignore 未保护 {path}，请在提交前修复。")
+        if path in public and ignored:
+            raise ValueError(f"{path} 被意外忽略，请核对项目和本地忽略规则。")
 
 
 def check_repo() -> None:
@@ -44,14 +75,9 @@ def check_repo() -> None:
     head = run(*git, "rev-parse", "--short", "HEAD").decode().strip()
     branch = run(*git, "branch", "--show-current").decode().strip() or "detached HEAD"
     print(f"[Git] {version} | {branch} | {head}")
-    # 仅按仓库自己的忽略规则检查，避免误用机器上的全局排除配置。
     if run(*git, "ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z"):
         raise ValueError("索引中有命中忽略规则的文件，请检查 git ls-files -ci --exclude-per-directory=.gitignore。")
-    private = {"private/board.eprj3", "out/report.md", ".env", "test.key"}
-    public = {"examples/board.eprj3", "examples/page.esch2", "examples/main.c"}
-    ignored = run(*git, "check-ignore", "--no-index", "--", *sorted(private | public))
-    if set(ignored.decode().splitlines()) != private:
-        raise ValueError("隐私目录、密钥或公开案例的 Git 忽略规则异常。")
+    check_ignore_rules(git)
     if "#嘉立创EDA AI生态热身赛" not in (ROOT / "README.md").read_text("utf-8"):
         raise ValueError("README 缺少统一参赛话题。")
     print("[通过] 仓库、忽略规则及参赛话题检查通过。")
@@ -64,7 +90,8 @@ def windows_version(exe: Path) -> str:
         "(Get-Item -LiteralPath $env:PINCHECK_EDA_EXE -ErrorAction Stop).VersionInfo.ProductVersion",
         env={**os.environ, "PINCHECK_EDA_EXE": str(exe.resolve())},
     )
-    match = re.search(rb"\b[vV]?(\d+\.\d+\.\d+(?:\.\d+)?)\b", data)
+    # 不从说明文字或多组版本号中猜测，防止误启动旧客户端。
+    match = re.fullmatch(rb"[vV]?(\d+\.\d+\.\d+(?:\.\d+)?)", data.strip())
     return match[1].decode() if match else ""
 
 
