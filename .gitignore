@@ -1,0 +1,51 @@
+# Local inputs, credentials and generated reports
+/private/
+/out/
+.env
+.env.*
+!.env.example
+*.local.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.lic
+*.log
+
+# Python and editors
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+
+# Keil build output and per-user state. Keep .uvprojx, .c and .h.
+[Oo]bjects/
+[Ll]istings/
+*.uvguix.*
+*.uvgui.*
+*.uvoptx
+*.axf
+*.crf
+*.hex
+*.map
+*.o
+*.lst
+
+# EDA backups. Keep distributable example source, including .eprj3 and .esch2.
+*.bak
+*.tmp
+*.autosave
+*.lock.tmp
