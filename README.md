@@ -6,7 +6,11 @@
 
 ## 从这里开始
 
-在项目根目录运行 `git status --short --branch` 和 `git log -3 --oneline` 即可查看进度。若看不到提交，先按 [Git 工作流](docs/GIT.md) 排查，保留原有历史。
+**新窗口或换模型**时，在根目录运行 `python tools/handoff.py`。它会显示 [交接本](read.md)、Git 现场和同目录各窗口的任务与恢复点。无法运行 Python 时先读交接本，用 `git status --short --branch` 和 `git log -3 --oneline` 核实进度，另行确认窗口分工。
+
+给没有自动读取仓库约定的模型，可直接发这句话。
+
+> 先读根目录 read.md 和 AGENTS.md，运行 python tools/handoff.py。说清目前阶段、其他窗口在做什么、这次接哪一步以及如何验证。按项目约定登记后再改文件，结束前更新交接本。
 
 | 你想做什么 | 入口 |
 | --- | --- |
