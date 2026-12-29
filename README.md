@@ -1,8 +1,52 @@
-# PinCheck · STM32 原理图与代码引脚核对助手
+# PinCheck STM32软硬件协同检查AI助手
 
-**已申报 AI Agent 赛道，2026-12-28 查询时处于审核中。** 本仓库用于嘉立创 EDA AI 驱动硬件开发工具生态热身赛。已整理三组案例的验收条件，尚无可运行的引脚诊断功能。最新进度见 [立项记录](docs/PLAN.md#立项记录)。
+**按键接在 PB0，初始化也是 PB0，为什么按下没反应？** 在[示例固件](examples/pincheck/key/main.c)里，判断按键状态的第 15 行实际读的是 PB1。PinCheck 会把这次读取与原理图上的 SW1、芯片 U1 的第 18 脚和宏定义逐项对照。引脚是芯片连接外部电路的接点。核对一致仅说明静态代码与信号接线对应，不能证明实物正常。
 
-按键接在 PB0，程序也初始化了 PB0，却在判断按键状态时读取了 PB1，编译依然可能成功。PB0 和 PB1 是芯片上两个不同的引脚，也就是连接外部电路的接点。PinCheck 计划对照原理图、初始化和实际读写语句，指出哪一行访问了哪个引脚，并说明修改前还需要确认什么。
+2026-12-29 用户确认原申报通过，赛道为 AI Agent。现提供[项目技能](.agents/skills/pincheck/SKILL.md)与只读检查工具。[实测记录](docs/ACCEPTANCE.md)区分离线样例、真实工程、模型调用和实物验证。
+
+## 一分钟复现
+
+在项目根目录使用 Python 3.11。离线演示只用标准库，无需安装 EDA、Keil 或模型服务。先运行这一条，查看三个问题的十项对照。
+
+~~~powershell
+python tools/verify_cases.py
+~~~
+
+预期显示 10/10 符合预期。分别检查指示灯、按键和显示屏接口可使用下面三条命令。
+
+~~~powershell
+python -m pincheck --check led --netlist examples/pincheck/led/board.enet --keil examples/pincheck/led/project.uvprojx --target Match
+python -m pincheck --check key --netlist examples/pincheck/key/board.enet --keil examples/pincheck/key/project.uvprojx --target Wrong
+python -m pincheck --check oled --netlist examples/pincheck/oled/board.enet --keil examples/pincheck/oled/project.uvprojx --target Wrong
+~~~
+
+| 输入 | 预期输出 |
+| --- | --- |
+| 指示灯 Match | 一致。PA0 经 R1 接 D1，程序也写 PA0 |
+| 按键 Wrong | 不一致。初始化 PB0，实际读 PB1。去掉 `--target Wrong` 则需确认目标 |
+| 屏幕 Wrong | 不一致。时钟和数据线角色互换。把网表换成 `swapped.enet` 则两端同时交换，预期一致 |
+
+单次检查的退出码为 0 一致、1 不一致、2 待确认或参数错误。可附加 `--json` 获取证据。三个目录包含自写的最小网表和 Keil 工程片段，供分析器运行，不能直接烧录。
+
+## 用自然语言提问
+
+在已打开本仓库的 Codex 中使用 `$pincheck`。若客户端未发现技能，可明确要求它读取 `.agents/skills/pincheck/SKILL.md` 并按说明运行。
+
+> $pincheck 按键按下去怎么没反应？网表为 examples/pincheck/key/board.enet，固件为 examples/pincheck/key/project.uvprojx，目标 Wrong。请给出证据，保留原文件。
+
+模型依据问题选择工具和检查对象，本地 Python 程序计算连接关系及代码行号。无需给脚本配置密钥。参见[模型试用与三份真实输出](docs/AGENT-TRIAL.md)。
+
+## 检查自己的工程
+
+已有嘉立创 2.0.0 格式的 `.enet` 网表时，替换上面命令中的路径即可。也可在 Windows 上启动嘉立创 EDA 专业版，指定单页工程，由官方 CLI 在 `out/eda-check-*` 副本中导出。下列名称仅为示例，须替换为实际路径、图页及目标。
+
+~~~powershell
+python -m pincheck --check key --project "private/板卡/板卡.eprj3" --page P1 --keil "private/固件/应用.uvprojx" --target Debug --mcu U1 --ref SW1
+~~~
+
+- 实测环境为专业版 4.1.140。保留完整工程目录。工具仅关闭自己创建的会话，保留检查副本供复核。默认芯片位号 U1，外设分别为 D1、SW1、J1。
+- 只支持 STM32F103C8T6、Keil 标准库的直接 GPIO 调用、工程内头文件和简单条件编译。源码按 UTF-8 或 GBK 读取。不运行构建脚本，不会替用户改图或改代码。
+- 首版通过引脚宏中的 LED/LAMP、KEY/BTN/BUTTON、SCL/SDA 或 BUS_CLOCK/BUS_DATA 标注识别用途。指示灯支持一只串联电阻，按键需直连，软件 I²C 接口用两根普通引脚分管时钟与数据，需提供可辨认的 SCL/SDA 脚名或网络名。复杂封装函数、动态切换、任意宏命名和多图页超出验证范围。未识别的代码仍需人工复核。
 
 ## 从这里开始
 
@@ -30,14 +74,6 @@ python -m unittest discover -s tests -v
 ```
 
 默认只读取嘉立创 EDA（电子设计软件）的版本信息。即使版本过低，仓库检查仍可通过。要验证命令行工具与编辑器的连接，请打开支持 CLI 的专业版练习窗口后运行 `python tools/preflight.py --doctor`。这些测试只覆盖准备工具，不能代替参赛案例。
-
-## 预期使用方式
-
-1. 用户指定一份嘉立创 EDA 工程和一份配套的 STM32 固件，提出问题，例如“这个按键为什么没反应？”
-2. AI 助手调用本地工具。工具读取原理图网表（元件引脚之间的连接清单）和固件中的引脚配置、读写位置。
-3. 按外设列出硬件引脚、代码引脚、证据位置和建议。证据不够时标为「待确认」，不自动修改工程。
-
-首版计划验证 STM32F103C8T6、标准外设库和 Keil C 工程。拟选用 LED（指示灯）、独立按键与 OLED 显示屏三组案例。显示屏采用软件 I²C，即用程序控制两根信号线，分别传送时钟和数据。上述内容均为设计目标，实际进展见验收表。
 
 原始项目请放在本地 `private/`，临时报告放在 `out/`。这两个目录默认被 Git 忽略。公开案例需单独核实许可并移除私有信息。
 
