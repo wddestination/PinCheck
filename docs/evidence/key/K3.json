@@ -1,0 +1,21 @@
+{
+  "check": "key",
+  "ref": "SW1",
+  "mcu": "U1",
+  "target": null,
+  "status": "待确认",
+  "signals": [
+    {
+      "role": "KEY",
+      "gpio": "PB0",
+      "path": "U1-18 — KEY_N — SW1-1",
+      "status": "待确认",
+      "initialization": [],
+      "actions": [],
+      "issues": []
+    }
+  ],
+  "issues": [
+    "请指定唯一的 Keil 编译目标，可选 Match、Wrong"
+  ]
+}

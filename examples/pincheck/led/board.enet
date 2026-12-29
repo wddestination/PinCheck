@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "components": {
+    "part1": {
+      "props": {"Designator": "U1", "Manufacturer Part": "STM32F103C8T6"},
+      "pinInfoMap": {
+        "10": {"number": "10", "name": "PA0-WKUP", "net": "LED_EN"},
+        "11": {"number": "11", "name": "PA1", "net": ""}
+      }
+    },
+    "part2": {
+      "props": {"Designator": "R1"},
+      "pinInfoMap": {
+        "1": {"number": "1", "name": "1", "net": "LED_EN"},
+        "2": {"number": "2", "name": "2", "net": "LED_A"}
+      }
+    },
+    "part3": {
+      "props": {"Designator": "D1"},
+      "pinInfoMap": {
+        "1": {"number": "1", "name": "C", "net": "GND"},
+        "2": {"number": "2", "name": "A", "net": "LED_A"}
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "check": "key",
+  "ref": "SW1",
+  "mcu": "U1",
+  "target": "Wrong",
+  "status": "不一致",
+  "signals": [
+    {
+      "role": "KEY",
+      "gpio": "PB0",
+      "path": "U1-18 — KEY_N — SW1-1",
+      "status": "不一致",
+      "initialization": [
+        {
+          "operation": "init",
+          "gpio": "PB0",
+          "file": "main.c",
+          "line": 14,
+          "expression": "pin.GPIO_Pin = KEY_INIT_PIN; GPIO_Init(GPIOB, &pin)",
+          "function": "GPIO_Init",
+          "pin_expression": "KEY_INIT_PIN",
+          "definitions": [
+            "main.c:2 KEY_INIT_PIN=GPIO_Pin_0",
+            "main.c:12 pin.GPIO_Pin=KEY_INIT_PIN"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "operation": "read",
+          "gpio": "PB1",
+          "file": "main.c",
+          "line": 15,
+          "expression": "GPIO_ReadInputDataBit(GPIOB, KEY_READ_PIN)",
+          "function": "GPIO_ReadInputDataBit",
+          "pin_expression": "KEY_READ_PIN",
+          "definitions": [
+            "main.c:6 KEY_READ_PIN=GPIO_Pin_1"
+          ]
+        }
+      ],
+      "issues": [
+        "实际读取 PB1（U1-19），请核对读取参数，图上为 PB0"
+      ]
+    }
+  ],
+  "issues": []
+}

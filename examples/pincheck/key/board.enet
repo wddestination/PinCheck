@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "components": {
+    "part1": {
+      "props": {"Designator": "U1", "Manufacturer Part": "STM32F103C8T6"},
+      "pinInfoMap": {
+        "18": {"number": "18", "name": "PB0", "net": "KEY_N"},
+        "19": {"number": "19", "name": "PB1", "net": ""}
+      }
+    },
+    "part2": {
+      "props": {"Designator": "SW1"},
+      "pinInfoMap": {
+        "1": {"number": "1", "name": "1", "net": "KEY_N"},
+        "2": {"number": "2", "name": "2", "net": "GND"}
+      }
+    }
+  }
+}
