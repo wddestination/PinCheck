@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PinCheck · STM32 引脚核对</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="nav">
+  <div class="brand"><img src="/mark.svg" alt="" width="36" height="36">PinCheck</div>
+  <span class="sub">STM32 引脚核对</span>
+  <div class="push"></div>
+  <button id="help" class="plain">接入工程</button>
+  <button id="archive" class="plain">模型实测</button>
+  <button id="export" class="primary" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出报告</button>
+</div></header>
+<main>
+  <section id="bench">
+    <div class="selectors">
+      <label>工程<select id="project"></select></label>
+      <label id="vlabel" hidden>接线<select id="variant"></select></label>
+      <label>编译目标<select id="target"></select></label>
+      <button id="check" class="plain" title="重新读取文件"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-1 7M21 3v7h-7"/></svg>复查</button>
+    </div>
+    <div id="source"></div>
+    <div class="sheet">
+      <div id="tabs" class="tabs"><button data-kind="key">按键</button><button data-kind="led">指示灯</button><button data-kind="oled">显示屏</button></div>
+      <div id="result" aria-live="polite"></div>
+    </div>
+    <div class="note"><span class="dot"></span>只读分析　·　未改动原工程　·　静态一致仍需上板验证</div>
+  </section>
+  <aside>
+    <div class="asideHead"><img src="/mark.svg" width="28" height="28" alt=""><h2>检查助手</h2>
+      <div class="push"></div><button class="plain" id="clear">清空对话</button>
+    </div>
+    <div id="chat" aria-live="polite"></div>
+    <div class="ask">
+      <div id="quick"></div>
+      <form id="form">
+        <textarea id="question" maxlength="512" rows="2" aria-label="你的问题" placeholder="描述现象，或追问代码位置…"></textarea>
+        <div class="actions"><button id="mode" type="button" title="选择检查方式">本地规则 ﹀</button>
+          <div class="push"></div><button id="send" class="primary" aria-label="发送"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+        </div>
+      </form>
+      <div id="privacy">当前仅在本机核对，不调用云端模型</div>
+    </div>
+  </aside>
+</main>
+<dialog id="modal"><button id="close" class="plain" aria-label="关闭">×</button>
+  <section id="modes" hidden>
+    <h2>选择检查方式</h2>
+    <p>本地规则可识别常用外设和追问。选择 DeepSeek 后，只有发送问题才会请求模型，切换工程和目标仍在本地进行。</p>
+    <button class="plain border" id="offline">使用本地规则并清除页面密钥</button>
+    <h3 id="modelLabel">DeepSeek</h3>
+    <p>仅发送筛选后的现象词、引脚和判定摘要。密钥仅在当前页面内存中使用，刷新即清除。API 按用量计费。</p>
+    <input type="password" autocomplete="off" id="secret" aria-label="DeepSeek API 密钥" maxlength="512" placeholder="在本机输入 DeepSeek API Key">
+    <div class="actions"><button class="primary" id="online">使用 DeepSeek</button>
+    <button class="plain border" id="trial">验证 K1–K3</button></div>
+    <p>验证将使用内置样例，最多 6 次请求。结果保存在 out 目录。</p>
+    <div id="trialResult" role="status"></div>
+  </section>
+  <section id="story" hidden><h2>OpenAI Codex 工具调用记录</h2>
+    <p>2026-12-29  ·  gpt-6.3-astra  ·  历史实测，非实时调用</p>
+    <blockquote>按键按下去怎么没反应？请只读检查，指出证据和下一步。</blockquote>
+    <p>模型选择按键检查。下面的三份记录来自同一份接线和固件，只有编译目标不同。</p>
+    <div id="records"></div><p>原始结果见 docs/evidence/key。选中一行可用当前本地工具复查。</p>
+  </section>
+  <section id="guide" hidden>
+    <h2>检查自己的工程</h2><p>Windows 下双击项目根目录的 PinCheck-Open.cmd，依次选择电路文件与 Keil 工程。</p>
+    <p>也可以在项目目录打开终端，按实际文件替换以下路径，启动独立工作台。</p>
+    <pre>python -m pincheck.workbench --open --port 0 --netlist "private/board.enet" --keil "private/app.uvprojx"</pre>
+    <p>网表是电路连接清单。也可用下列参数替换 --netlist 及文件名，在副本中调用嘉立创专业版导出。</p>
+    <pre>--project "private/board.eprj3" --page P1</pre>
+    <p>默认检查 STM32F103C8T6，支持 Keil 标准库。按图纸替换位号参数。</p>
+    <pre>--mcu U1 --key SW1 --led D1 --oled J1</pre>
+  </section>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
