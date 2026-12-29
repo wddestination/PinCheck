@@ -58,6 +58,39 @@ class HandoffTests(unittest.TestCase):
         self.cli("list")
         self.assertFalse((self.root / "out/handoff.sqlite3").exists())
 
+    def report(self, name, body):
+        path = self.root / "docs" / "progress" / f"{name}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        return path
+
+    def test_progress_is_independent_from_claims_and_read_only(self):
+        self.assertEqual(self.cli("progress").count("尚未收到进度"), 3)
+        self.assertFalse((self.root / "out").exists())
+        self.assertFalse((self.root / "docs").exists())
+        tickets = self.concurrent_claims(*(f"docs/progress/{a}.md" for a in "ABC"))
+        for account, result in zip("ABC", tickets):
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.report(account, f"# {account}\n## R1 | 待验收 | 2026-12-29 17:00\n- 结果：{account} 已核对")
+        self.cli("claim", "另一个B", "抢写", "DOCS/progress/b.md", success=False)
+        for result in tickets:
+            self.cli("release", result.stdout.strip())
+        self.assertNotIn("已核对", self.cli("list"))
+        self.assertEqual(self.cli("progress").count("已核对"), 3)
+
+    def test_progress_shows_only_current_round_and_keeps_other_accounts_readable(self):
+        self.report("A", "## R2 | 进行中 | 今天\n- 结果：本轮刚开始\n## R1 | 已完成 | 昨天\n- 结果：不应出现")
+        self.report("B", "## R1 | 已完成 | 昨天\n- 结果：不应出现")
+        c = self.report("C", "## R2 | 受阻 | 今天\n- 阻塞：等待授权")
+        board = self.cli("progress")
+        self.assertNotIn("不应出现", board)
+        self.assertIn("B  R2 尚无回执", board)
+        self.assertIn("等待授权", board)
+        c.write_bytes(b"\xff")
+        self.assertIn("报告暂不可读", self.cli("progress"))
+        self.report("C", "## R2 | ")
+        self.assertIn("报告标题格式待核对", self.cli("progress"))
+
     def test_status_uses_project_even_with_foreign_git_environment(self):
         (self.root / "read.md").write_text("交接入口", encoding="utf-8")
         for args in (["init", "-b", "main"], ["add", "read.md"],
@@ -74,6 +107,7 @@ class HandoffTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("project-root", result.stdout)
+        self.assertIn("账户进度", result.stdout)
         self.assertNotIn("D  read.md", result.stdout)
         self.assertNotIn("?? read.md", result.stdout)
         self.assertFalse((self.root / "out/handoff.sqlite3").exists())

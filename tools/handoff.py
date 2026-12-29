@@ -6,10 +6,12 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path, PureWindowsPath
+import re
 import secrets
 import sqlite3
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "out" / "handoff.sqlite3"
@@ -54,6 +56,57 @@ def show_claims() -> None:
         print(describe(row))
     if not rows:
         print("暂无登记。仍需核对 Git 差异和未登记的窗口。")
+
+
+def latest_progress(account: str) -> tuple[str, str]:
+    """仅读取指定账户的最新一节，不把历史完成状态套在新任务上。"""
+    path = ROOT / "docs" / "progress" / f"{account}.md"
+    try:
+        if not path.resolve().is_relative_to(ROOT) or path.is_symlink():
+            return "", "报告路径异常"
+        data = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return "", "尚未收到进度"
+    except (UnicodeError, OSError, RuntimeError):
+        return "", "报告暂不可读"
+    parts = re.split(r"(?m)^##[ \t]+", data, maxsplit=2)
+    if len(parts) < 2:
+        return "", "报告待补充批次与状态"
+    lines = parts[1].strip().splitlines()
+    fields = [s.strip() for s in lines[0].split("|")] if lines else []
+    if len(fields) != 3 or not all(fields):
+        return "", "报告标题格式待核对"
+    summary = [" | ".join(fields)]
+    for line in lines[1:]:
+        if re.match(r"^- (任务|基线|结果|阻塞|下一步)[：:]", line):
+            summary.append("  " + (line if len(line) <= 180 else line[:179] + "…"))
+    return fields[0], "\n".join(summary)
+
+
+def progress_text() -> str:
+    reports = {a: latest_progress(a) for a in "ABC"}
+    batch = reports["A"][0]
+    lines = ["【账户进度 · 详见 docs/progress/】"]
+    for account, (reported, message) in reports.items():
+        if batch and reported and batch != reported:
+            message = f"{batch} 尚无回执，上次报告为 {reported}"
+        lines.append(f"{account}  {message}")
+    return "\n".join(lines)
+
+
+def show_progress(watch: bool) -> None:
+    previous = None
+    try:
+        while True:
+            current = progress_text()
+            if current != previous:
+                print(current, flush=True)
+                previous = current
+            if not watch:
+                return
+            time.sleep(3)
+    except KeyboardInterrupt:
+        return
 
 
 def change(args: argparse.Namespace) -> None:
@@ -129,6 +182,8 @@ def main() -> int:
     commands = parser.add_subparsers(dest="action")
     commands.add_parser("status", help="查看交接本、Git 和登记（默认，只读）")
     commands.add_parser("list", help="只看本地登记")
+    progress = commands.add_parser("progress", help="只看各账户的最新回执")
+    progress.add_argument("--watch", action="store_true", help="在当前终端显示变化，Ctrl+C 退出")
     claim = commands.add_parser("claim", help="认领文件，返回本次编号")
     claim.add_argument("owner", help="可区分窗口的短名")
     claim.add_argument("goal", help="任务编号、目标与验收方法")
@@ -146,9 +201,12 @@ def main() -> int:
     release.add_argument("id")
     args = parser.parse_args()
     try:
-        if args.action in (None, "status", "list"):
+        if args.action == "progress":
+            show_progress(args.watch)
+        elif args.action in (None, "status", "list"):
             if args.action != "list":
                 status()
+                show_progress(False)
             show_claims()
         else:
             change(args)

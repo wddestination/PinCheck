@@ -45,6 +45,18 @@ class GitChecks(unittest.TestCase):
     def test_normal_clone(self):
         preflight.check_repo()
 
+    def test_topic_in_both_publication_texts(self):
+        video = self.root / "docs/VIDEO.md"
+        original = video.read_text(encoding="utf-8")
+        video.write_text(preflight.TOPIC + "\n" + original.replace(preflight.TOPIC, "话题待填"),
+                         encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "视频简介草稿"):
+            preflight.check_repo()
+        video.write_text(original, encoding="utf-8")
+        (self.root / "README.md").write_text(preflight.TOPIC + "其他", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "README"):
+            preflight.check_repo()
+
     def test_empty_root_with_separate_history(self):
         self.legacy.parent.mkdir()
         self.metadata.rename(self.legacy)

@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL_GIT = Path("private/PinCheck.git")
 MIN_EDA = (4, 1, 70)
+TOPIC = "#嘉立创EDA AI生态热身赛"
 
 
 def run(*command: str, env: dict[str, str] | None = None) -> bytes:
@@ -78,9 +79,17 @@ def check_repo() -> None:
     if run(*git, "ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z"):
         raise ValueError("索引中有命中忽略规则的文件，请检查 git ls-files -ci --exclude-per-directory=.gitignore。")
     check_ignore_rules(git)
-    if "#嘉立创EDA AI生态热身赛" not in (ROOT / "README.md").read_text("utf-8"):
-        raise ValueError("README 缺少统一参赛话题。")
-    print("[通过] 仓库、忽略规则及参赛话题检查通过。")
+    for location, label in (("README.md", "README"), ("docs/VIDEO.md", "视频简介草稿")):
+        path = ROOT / location
+        if not path.is_file():
+            raise ValueError(f"缺少 {location}，无法核对参赛话题。")
+        text = path.read_text(encoding="utf-8-sig")
+        if location == "docs/VIDEO.md":
+            # 不能把验收说明中引用的话题当作可复制的发布简介。
+            text = text.partition("## 建议发布标题与简介")[2].split("\n## ", 1)[0]
+        if not re.search(r"(?<![\w#])" + re.escape(TOPIC) + r"(?![\w#])", text):
+            raise ValueError(f"{label} 缺少完整参赛话题 {TOPIC}。")
+    print("[通过] 本地仓库、忽略规则、README 与视频简介草稿话题。未验证线上可访问性。")
 
 
 def windows_version(exe: Path) -> str:

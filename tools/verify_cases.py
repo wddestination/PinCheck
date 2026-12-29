@@ -27,6 +27,49 @@ def hashes():
             for p in (ROOT / SAMPLES).rglob("*") if p.is_file()}
 
 
+def locations(uses):
+    return sorted((u["gpio"], u["file"], u["line"], u["operation"]) for u in uses)
+
+
+def evidence_matches(case, actual):
+    """核对公开样例的独立预期，防止状态正确但接线或代码位置错误。"""
+    if case.startswith("K"):
+        saved = ROOT / "docs" / "evidence" / "key" / f"{case}.json"
+        return actual == json.loads(saved.read_bytes())
+    try:
+        rows = actual["signals"]
+        issues = " ".join(actual["issues"])
+        if case.startswith("L"):
+            row, = rows
+            if (row["role"] != "LED" or row["gpio"] != "PA0" or
+                    row["path"] != "U1-10 — LED_EN — R1-1 / R1-2 — LED_A — D1-2"):
+                return False
+            if case == "L3":
+                return (not row["initialization"] and not row["actions"]
+                        and "LED_PIN" in issues and "main.c:15" in issues)
+            pin = "PA0" if case == "L1" else "PA1"
+            return (not issues and row["status"] == actual["status"]
+                    and locations(row["initialization"]) == [(pin, "main.c", 14, "init")]
+                    and locations(row["actions"]) == [(pin, "main.c", 15, "write")])
+        if case == "O3":
+            return not rows and all(term in issues for term in ("J1", "SCL", "信号标注"))
+        if len(rows) != 2 or issues:
+            return False
+        board = ("PB7", "PB6") if case == "O4" else ("PB6", "PB7")
+        code = ("PB6", "PB7") if case == "O1" else ("PB7", "PB6")
+        for i, role in enumerate(("SCL", "SDA")):
+            row = rows[i]
+            physical = 42 if board[i] == "PB6" else 43
+            if (row["role"] != role or row["gpio"] != board[i] or row["status"] != actual["status"]
+                    or row["path"] != f"U1-{physical} — {role} — J1-{3+i}"
+                    or locations(row["initialization"]) != sorted((p, "main.c", 16, "init") for p in code)
+                    or locations(row["actions"]) != [(code[i], "main.c", n+i, "write") for n in (17, 19)]):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def main():
     before = hashes()
     successes = 0
@@ -43,12 +86,13 @@ def main():
         except ValueError:
             print(case, "失败，未收到有效 JSON")
             continue
-        passed = process.returncode == expected and actual["status"] == ("一致", "不一致", "待确认")[expected]
-        if kind == "key":
-            saved = ROOT / "docs" / "evidence" / "key" / f"{case}.json"
-            passed = passed and actual == json.loads(saved.read_bytes())
+        passed = (process.returncode == expected and isinstance(actual, dict)
+                  and actual.get("status") == ("一致", "不一致", "待确认")[expected]
+                  and actual.get("target") == target and actual.get("check") == kind
+                  and evidence_matches(case, actual))
         successes += int(passed)
-        print(f"{case}  {'通过' if passed else '失败'}  {actual['status']}  "
+        status = actual.get("status", "缺少结论") if isinstance(actual, dict) else "格式错误"
+        print(f"{case}  {'通过' if passed else '失败'}  {status}  "
               f"目标 {target or '未指定'}  退出码 {process.returncode}")
     if before != hashes():
         print("失败，样例文件发生变化")
