@@ -70,7 +70,8 @@ def _trace(board, mcu, ref, role):
     if not board.get(ref):
         raise ValueError(f"没有找到 {ref}，请核对外设位号")
     # 公共地和电源不能把任意下拉或上拉电阻当作灯的限流电阻。
-    rails = {"0", "GND", "AGND", "DGND", "VSS", "VCC", "VDD", "3V3", "3.3V", "5V"}
+    positive = {"VCC", "VDD", "3V3", "3.3V", "5V", "VCC3V3", "VCC_3V3"}
+    rails = {"0", "GND", "AGND", "DGND", "VSS"} | positive
     rails.update(p.net.upper() for p in board[mcu] if p.name.startswith(("VSS", "VDD", "VBAT")))
     def signal(net):
         return bool(net.strip()) and net.strip().lstrip("+").upper() not in rails
@@ -90,6 +91,19 @@ def _trace(board, mcu, ref, role):
                 if not re.fullmatch(r"R\d+", part) or len(pair) != 2:
                     continue
                 for near, far in (pair, pair[::-1]):
+                    # 低电平点亮的灯可能由引脚直连阴极，限流电阻在阳极与电源之间。
+                    if (len(board[ref]) == 2 and endpoint.name.upper() in ("C", "K")
+                            and far.net.strip().lstrip("+").upper() in positive
+                            and signal(near.net) and near.net != endpoint.net):
+                        for anode in board[ref]:
+                            if anode.name.upper() != "A" or anode.net != near.net:
+                                continue
+                            for pin in board[mcu]:
+                                if pin.name in PHYSICAL and pin.net == endpoint.net:
+                                    path = (f"{pin.label()} — {pin.net} — {endpoint.label()} / "
+                                            f"{anode.label()} — {anode.net} — {near.label()} / "
+                                            f"{far.label()} — {far.net}")
+                                    candidates.append((pin, path))
                     if far.net != endpoint.net or not signal(near.net) or near.net == far.net:
                         continue
                     for pin in board[mcu]:
@@ -111,10 +125,18 @@ def _roles(expr):
             if re.search(rf"(?<![A-Z0-9]){word}(?![A-Z0-9])", expr.upper())}
 
 
+def _use_roles(use):
+    explicit = _roles(use["pin_expression"])
+    hint = use.get("role_hint")
+    if hint in ALIASES and not explicit:
+        return {hint}
+    return explicit
+
+
 def _compare(role, wire, fw, mcu):
     pin, path = wire
     operation = "read" if role == "KEY" else "write"
-    uses = [(use, _roles(use["pin_expression"])) for use in fw["uses"]]
+    uses = [(use, _use_roles(use)) for use in fw["uses"]]
     init = [u for u, names in uses if u["operation"] == "init" and role in names]
     # 同时释放 SCL 和 SDA 不能说明各自承担什么角色，必须有独立读写。
     actions = [u for u, names in uses if u["operation"] == operation and names == {role}]

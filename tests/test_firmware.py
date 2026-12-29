@@ -136,6 +136,99 @@ if (GPIO_ReadInputDataBit(GPIOB, GPIO_Pin_1) && GPIO_ReadInputDataBit(GPIOB, GPI
         self.assertEqual([u["gpio"] for u in result["uses"]], ["PB5"])
         self.assertIn("second.c:1", result["issues"][0])
 
+    def test_support_files_are_not_application_evidence(self):
+        self.project_xml({"App": ""}, "<File><FilePath>stm32f10x_gpio.c</FilePath></File>")
+        vendor = self.root / "stm32f10x_gpio.c"
+        vendor.write_text("""/* @file stm32f10x_gpio.c MCD Application Team */
+void GPIO_WriteBit(GPIO_TypeDef *port, int pin, int bit) { }
+""", encoding="utf-8")
+        header = self.root / "inc" / "stm32f10x.h"
+        header.write_text("""/* @file stm32f10x.h MCD Application Team */
+#define DEVICE_MODE 1
+#if CORE_VERSION > 3
+#error Needs compiler environment
+#endif
+""", encoding="utf-8")
+        self.main.write_text('#include "stm32f10x.h"\n#include "stdbool.h"\n'
+                             'void LED_ON(void) { GPIO_SetBits(GPIOA, GPIO_Pin_1); }', encoding="utf-8")
+        result = scan(self.project)
+        self.assertFalse(result["issues"])
+        self.assertEqual(result["support_files"], ["inc/stm32f10x.h", "stm32f10x_gpio.c"])
+        self.assertEqual([u["role_hint"] for u in result["uses"]], ["LED"])
+        self.main.write_text('#include "stm32f10x.h"\n#ifdef DEVICE_MODE\n'
+                             'GPIO_SetBits(GPIOA, GPIO_Pin_0);\n#else\n'
+                             'GPIO_SetBits(GPIOA, GPIO_Pin_1);\n#endif', encoding="utf-8")
+        result = scan(self.project)
+        self.assertFalse(result["uses"])
+        self.assertIn("DEVICE_MODE", str(result["issues"]))
+
+    def test_board_code_is_not_skipped_even_with_library_filename(self):
+        self.project_xml({"App": ""}, "<File><FilePath>misc.c</FilePath></File>")
+        self.main.write_text("void main(void) {}", encoding="utf-8")
+        for header in ("", "/* @file misc.c MCD Application Team */"):
+            (self.root / "misc.c").write_text(header + """
+void Key_Init(void) { k.GPIO_Pin = GPIO_Pin_2; GPIO_Init(GPIOA, &k); }
+int Key_GetState(void) { if (1) { return GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_3); } }
+int raw(void) { return GPIO_ReadInputDataBit(GPIOC, GPIO_Pin_14); }
+""", encoding="utf-8")
+            result = scan(self.project)
+            self.assertEqual(result["issues"], [])
+            self.assertEqual([(u.get("role_hint"), u["gpio"]) for u in result["uses"]],
+                             [("KEY", "PA2"), ("KEY", "PA3"), (None, "PC14")])
+
+    def test_oled_macros_only_count_active_calls_and_keep_definitions(self):
+        self.header.write_text("""\
+#define OLED_W_SCL(x) GPIO_WriteBit(GPIOB, GPIO_Pin_8, (BitAction)(x))
+#define OLED_W_SDA(x) GPIO_WriteBit(GPIOB, GPIO_Pin_9, (BitAction)(x))
+""", encoding="utf-8")
+        self.main.write_text("""\
+#include "board.h"
+void OLED_I2C_Init(void) {
+    k.GPIO_Pin = GPIO_Pin_9; GPIO_Init(GPIOB, &k);
+    k.GPIO_Pin = GPIO_Pin_8; GPIO_Init(GPIOB, &k);
+    OLED_W_SCL(1);
+#ifdef GOOD
+    OLED_W_SDA(!!(byte & (0x80 >> i)));
+#endif
+}
+""", encoding="utf-8")
+        result = scan(self.project, "Debug")
+        self.assertFalse(result["issues"])
+        self.assertEqual([(u["gpio"], u["role_hint"]) for u in result["uses"]],
+                         [("PB9", "SDA"), ("PB8", "SCL"), ("PB8", "SCL"), ("PB9", "SDA")])
+        item = result["uses"][-1]
+        self.assertEqual(item["line"], 7)
+        self.assertIn("inc/board.h:2 OLED_W_SDA", item["definitions"][0])
+        missing = scan(self.project, "Release")
+        self.assertEqual([u.get("role_hint") for u in missing["uses"]], [None, None, "SCL"])
+
+    def test_oled_functions_separate_sensor_and_do_not_infer_wrong_init(self):
+        code = """\
+void MyI2C_W_SCL(int b) { GPIO_WriteBit(GPIOB, GPIO_Pin_6, b); }
+void OLED_W_SCL(int b) { GPIO_WriteBit(GPIOB, GPIO_Pin_8, b); }
+void OLED_W_SDA(int b) { GPIO_WriteBit(GPIOB, GPIO_Pin_9, b); }
+void OLED_GPIO_Init(void) {
+    k.GPIO_Pin = GPIO_Pin_8; GPIO_Init(GPIOB, &k);
+    k.GPIO_Pin = GPIO_Pin_9; GPIO_Init(GPIOB, &k);
+    OLED_W_SCL(1); OLED_W_SDA(1);
+}
+"""
+        self.main.write_text(code, encoding="utf-8")
+        result = scan(self.project, "Debug")
+        self.assertFalse(result["issues"])
+        self.assertEqual([u.get("role_hint") for u in result["uses"]], [None, "SCL", "SDA", "SCL", "SDA"])
+        self.main.write_text(code.replace("GPIO_Pin_9;", "GPIO_Pin_7;"), encoding="utf-8")
+        result = scan(self.project, "Debug")
+        self.assertFalse(any("role_hint" in u for u in result["uses"] if u["operation"] == "init"))
+
+    def test_dynamic_or_composite_wrapper_never_invents_a_fixed_line(self):
+        for body in ("GPIO_WriteBit(GPIOB, x, Bit_SET)",
+                     "GPIO_WriteBit(GPIOB, GPIO_Pin_8, x); do_more()"):
+            self.main.write_text(f"#define OLED_W_SCL(x) {body}\nOLED_W_SCL(1);", encoding="utf-8")
+            result = scan(self.project, "Debug")
+            self.assertFalse(result["uses"])
+            self.assertIn("OLED_W_SCL", str(result["issues"]))
+
     def test_malformed_input_and_cyclic_definitions(self):
         self.main.write_bytes(b"\xff")
         self.assertIn("解码", scan(self.project, "Debug")["issues"][0])

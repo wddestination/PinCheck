@@ -88,6 +88,30 @@ class PinCheckTests(unittest.TestCase):
         del parts["part2"]
         self.assertEqual(check(data, fw, "led")["status"], "待确认")
 
+    def test_led_with_resistor_on_supply_side_needs_explicit_polarity_and_supply(self):
+        data, fw = self.load("led")
+        parts = data["components"]
+        lamp = parts["part3"]["pinInfoMap"]
+        lamp["1"].update(net="LED_EN", name="K")
+        supply = parts["part2"]["pinInfoMap"]["1"]
+        supply["net"] = "VCC3V3"
+        report = check(data, fw, "led")
+        self.assertEqual(report["status"], "一致")
+        self.assertIn("D1-1 / D1-2 — LED_A — R1-2 / R1-1 — VCC3V3", report["signals"][0]["path"])
+        supply["net"] = "AUX"
+        self.assertEqual(check(data, fw, "led")["status"], "待确认")
+        supply["net"] = "VCC"
+        lamp["1"]["name"] = "?"
+        self.assertEqual(check(data, fw, "led")["status"], "待确认")
+
+    def test_role_hint_does_not_replace_an_explicit_role(self):
+        data, fw = self.load("key")
+        for u in fw["uses"]:
+            u.update(pin_expression="GPIO_Pin_0", role_hint="KEY")
+        self.assertEqual(check(data, fw, "key")["status"], "一致")
+        fw["uses"][0]["pin_expression"] = "LED_PIN"
+        self.assertEqual(check(data, fw, "key")["status"], "待确认")
+
     def test_multiple_paths_or_conflicting_package_numbers(self):
         data, fw = self.load("led")
         pins = data["components"]["part1"]["pinInfoMap"]
