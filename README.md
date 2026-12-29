@@ -4,6 +4,23 @@
 
 2026-12-29 用户确认原申报通过，赛道为 AI Agent。现提供[项目技能](.agents/skills/pincheck/SKILL.md)与只读检查工具。[实测记录](docs/ACCEPTANCE.md)区分离线样例、真实工程、模型调用和实物验证。
 
+## 打开工作台
+
+Windows 安装 Python 3.11 后，在解压目录中双击 [PinCheck.cmd](PinCheck.cmd) 进入本机工作台。也可运行 `python -m pincheck.workbench --open --port 0`。终端会显示本机地址，按 Ctrl+C 停止。工作台默认只使用本地规则，内置案例无需密钥。
+
+1. 从按键示例开始，输入「按键按下去怎么没反应？」。依次查看图纸、初始化、实际读取，再追问「证据在哪一行？」。
+2. 将编译目标改成「未指定」。此时仅保留有依据的接线。回复「我用的是 Match」或点击候选目标重新核对。
+3. 切换到显示屏。先看时钟与数据互换，再选择「交换接线」或「无标注」，观察同一份固件随接线变化而得出的不同判断。
+4. 「导出报告」将当前结果、依据及来源保存为 JSON。报告可能含工程相对路径和代码片段，请复查后再分享。
+
+检查自己的工程时，双击 [PinCheck-Open.cmd](PinCheck-Open.cmd) 依次选择电路文件和 Keil 工程。文件选择需 Python 自带的 Tk。若位号不同或使用命令行，可按实际文件替换路径和位号。
+
+~~~powershell
+python -m pincheck.workbench --open --port 0 --netlist "private/板卡.enet" --keil "private/固件/应用.uvprojx" --mcu U1 --key SW1 --led D1 --oled J1
+~~~
+
+单页工程可把 `--netlist` 及文件名换成 `--project "private/板卡/板卡.eprj3" --page P1`。每次复查会在副本上调用嘉立创专业版。使用本地已导出的网表可以直接重复核对。演示中的平衡车和实验板需要另备本机输入，详见[复杂工程说明](docs/COMPLEX.md)和[演示索引](docs/VIDEO.md)。
+
 ## 一分钟复现
 
 在项目根目录使用 Python 3.11。离线演示只用标准库，无需安装 EDA、Keil 或模型服务。先运行这一条，查看三个问题的十项对照。
@@ -36,6 +53,8 @@ python -m pincheck --check oled --netlist examples/pincheck/oled/board.enet --ke
 
 模型依据问题选择工具和检查对象，本地 Python 程序计算连接关系及代码行号。无需给脚本配置密钥。参见[模型试用与三份真实输出](docs/AGENT-TRIAL.md)。
 
+工作台的「模型实测」展示上述 Codex 历史记录，可点选一行用当前版本在本机复查。另提供可选 DeepSeek 接口，在输入框下方选择「本地规则」打开设置。先验证 K1–K3，或在终端运行 `python tools/deepseek_trial.py`。模型服务按用量计费。当前只有模拟响应测试通过，DeepSeek 在线验收待可用密钥。
+
 ## 检查自己的工程
 
 已有嘉立创 2.0.0 格式的 `.enet` 网表时，替换上面命令中的路径即可。也可在 Windows 上启动嘉立创 EDA 专业版，指定单页工程，由官方 CLI 在 `out/eda-check-*` 副本中导出。下列名称仅为示例，须替换为实际路径、图页及目标。
@@ -46,7 +65,7 @@ python -m pincheck --check key --project "private/板卡/板卡.eprj3" --page P1
 
 - 实测环境为专业版 4.1.140。保留完整工程目录。工具仅关闭自己创建的会话，保留检查副本供复核。默认芯片位号 U1，外设分别为 D1、SW1、J1。
 - 只支持 STM32F103C8T6、Keil 标准库的直接 GPIO 调用、工程内头文件和简单条件编译。源码按 UTF-8 或 GBK 读取。不运行构建脚本，不会替用户改图或改代码。
-- 首版通过引脚宏中的 LED/LAMP、KEY/BTN/BUTTON、SCL/SDA 或 BUS_CLOCK/BUS_DATA 标注识别用途。指示灯支持一只串联电阻，按键需直连，软件 I²C 接口用两根普通引脚分管时钟与数据，需提供可辨认的 SCL/SDA 脚名或网络名。复杂封装函数、动态切换、任意宏命名和多图页超出验证范围。未识别的代码仍需人工复核。
+- 通过引脚宏中的 LED/LAMP、KEY/BTN/BUTTON、SCL/SDA 或 BUS_CLOCK/BUS_DATA 标注识别用途。另支持部分固定引脚函数和 OLED 写线宏。指示灯支持一只串联电阻，按键需直连，软件 I²C 接口用两根普通引脚分管时钟与数据，需提供可辨认的 SCL/SDA 脚名或网络名。复杂封装函数、动态切换、任意宏命名和多图页超出验证范围。未识别的代码仍需人工复核。
 
 ## 从这里开始
 
