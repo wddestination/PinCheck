@@ -92,7 +92,9 @@ python tools/preflight.py
 python -m unittest discover -s tests -v
 ```
 
-默认只读取嘉立创 EDA（电子设计软件）的版本信息。即使版本过低，仓库检查仍可通过。要验证命令行工具与编辑器的连接，请打开支持 CLI 的专业版练习窗口后运行 `python tools/preflight.py --doctor`。这些测试只覆盖准备工具，不能代替参赛案例。
+预检会检查本地仓库、忽略规则、README 和[视频简介草稿](docs/VIDEO.md)的完整参赛话题。默认只读取嘉立创 EDA（电子设计软件）的版本信息。要验证命令行工具与编辑器的连接，请打开支持 CLI 的专业版练习窗口后运行 `python tools/preflight.py --doctor`。
+
+单元测试覆盖交接工具、检查器、工作台和模拟模型响应。仓库相关测试需要完整 Git 克隆，工作台测试需要允许本机回环连接。源码压缩包可直接运行 `python tools/verify_cases.py`，核对三组十项案例的退出码、结论、接线、代码位置或缺失依据。线上链接及真实模型调用需另行验证。
 
 原始项目请放在本地 `private/`，临时报告放在 `out/`。这两个目录默认被 Git 忽略。公开案例需单独核实许可并移除私有信息。
 

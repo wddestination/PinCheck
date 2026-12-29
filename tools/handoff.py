@@ -78,7 +78,7 @@ def latest_progress(account: str) -> tuple[str, str]:
         return "", "报告标题格式待核对"
     summary = [" | ".join(fields)]
     for line in lines[1:]:
-        if re.match(r"^- (任务|基线|结果|阻塞|下一步)[：:]", line):
+        if re.match(r"^- (任务|基线|结果|阻塞|下一步|已验收)[：:]", line):
             summary.append("  " + (line if len(line) <= 180 else line[:179] + "…"))
     return fields[0], "\n".join(summary)
 
@@ -86,10 +86,14 @@ def latest_progress(account: str) -> tuple[str, str]:
 def progress_text() -> str:
     reports = {a: latest_progress(a) for a in "ABC"}
     batch = reports["A"][0]
+    receipt = re.search(r"(?m)^  - 已验收[：:]([BC、 ,，]+)$", reports["A"][1])
     lines = ["【账户进度 · 详见 docs/progress/】"]
     for account, (reported, message) in reports.items():
         if batch and reported and batch != reported:
             message = f"{batch} 尚无回执，上次报告为 {reported}"
+        elif batch and batch == reported and receipt and account in receipt[1]:
+            # 保留执行方交回的报告原文，仅在总览中反映协调窗口的验收。
+            message = message.replace(" | 待验收 | ", " | A 已验收 | ", 1)
         lines.append(f"{account}  {message}")
     return "\n".join(lines)
 

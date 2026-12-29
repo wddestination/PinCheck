@@ -1,10 +1,10 @@
-# PinCheck 已获批 · B 主窗口，C 拓展窗口
+# PinCheck 已获批 · A 协调，B 主窗口，C 拓展窗口
 
 **2026-12-29 · 本人确认通过的是原申报「PinCheck STM32软硬件协同检查AI助手」，AI Agent 赛道。** 参见[立项记录](docs/PLAN.md#立项记录)。BoardPilot 方案存档，旧窗口中的改题计划不再执行。双击 `PinCheck.cmd` 看示例，`PinCheck-Open.cmd` 选择本机输入。复测用 `python tools/verify_cases.py`。正式项目只读检查，不自动改图、改固件或烧录。
 
-**用户指定本机 Codex B 接主窗口，Codex C 接拓展窗口。** 两账户均已接收交接，标题已更新为 PinCheck。继续时以本页的原申报获批信息为准，共用当前目录及 Git 历史。
+**联合任务由当前窗口 A 分派和验收，B 接主窗口，C 接拓展窗口。** 同用一个目录与 Git 历史。先看[账户分工](docs/progress/README.md)及独立回执 [A](docs/progress/A.md) · [B](docs/progress/B.md) · [C](docs/progress/C.md)。B、C 各写自己的进度，A 统一更新本页并提交。每轮以新批次编号和任务基线为准。
 
-在根目录运行 `python tools/handoff.py`，一次查看本页、当前分支、未提交文件、最近三次提交和各窗口登记。只读，无需启动编辑器。先核对实际差异，再决定接哪一项。
+在根目录运行 `python tools/handoff.py`，一次查看本页、当前分支、未提交文件、最近三次提交、各账户进度和窗口登记。双击 [PinCheck-Progress.cmd](PinCheck-Progress.cmd) 在终端跟随进度，按 Ctrl+C 退出。只看一次可用 `python tools/handoff.py progress`。
 
 ## 下一步
 
@@ -16,6 +16,7 @@
 
 ## 最近进展
 
+- 2026-12-29 R1 多账户联合自查已完成，见 [A 验收](docs/progress/A.md)、[B 仓库复现](docs/progress/B.md)、[C 原片复核](docs/progress/C.md)。`98fe35c` 增加账户进度查看、双处话题与案例证据检查。全新检出通过 97 项测试和 10 项案例。推荐使用 `out/PinCheck-参赛视频-R1.mp4` 和 `out/PinCheck-参赛交付-R1.zip`。R1 片尾已补实际输出、功能限制和启动命令。未发布，未提交作品。
 - 2026-12-29 `e57c754` 完成[两份多模块 Keil 工程静态核对](docs/COMPLEX.md)。硬件连接取自手工摘录。平衡车按键为 PC15，指示灯为 PC14，U8 缺信号角色。码表屏幕与手册一致。未上板。`4192f66` 完成 DeepSeek 适配及模拟测试，原有配置返回 401，按用户意见暂缓真实验证。
 - 2026-12-29 `94aadca` 新增工作台。新克隆通过 93 项自动化测试和 10 项离线案例，浏览器实测 5 种宽度。本机 [正式视频](docs/VIDEO.md) 位于 `out/PinCheck-正式参赛视频.mp4`，中文旁白及字幕，2 分 19.4 秒，已完整解码。已更新提交草稿，未公开上传或提交。视频录制素材及脚本在 `out/studio/`。
 - 2026-12-29 原申报进入开发期。首版完成官方 CLI 单页副本导出、Keil 只读扫描、引脚对照、Codex 技能和三组自写离线案例。新克隆 62 项测试和 10 项检查通过。真实按键错读见[验收证据](docs/ACCEPTANCE.md#单页工程实测)，本机结果在 `out/pincheck-run-3_uli3xp/`。本地 `out/PinCheck-demo.mp4` 为无声结果回放，`out/PinCheck-作品提交草稿.md` 已按截图整理。未上板、未公开、未提交作品。

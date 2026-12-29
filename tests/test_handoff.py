@@ -77,6 +77,11 @@ class HandoffTests(unittest.TestCase):
             self.cli("release", result.stdout.strip())
         self.assertNotIn("已核对", self.cli("list"))
         self.assertEqual(self.cli("progress").count("已核对"), 3)
+        self.report("A", "## R1 | 进行中 | 今天\n- 已验收：B")
+        board = self.cli("progress")
+        self.assertIn("B  R1 | A 已验收", board)
+        self.assertIn("C  R1 | 待验收", board)
+        self.assertIn("待验收", (self.root / "docs/progress/B.md").read_text(encoding="utf-8"))
 
     def test_progress_shows_only_current_round_and_keeps_other_accounts_readable(self):
         self.report("A", "## R2 | 进行中 | 今天\n- 结果：本轮刚开始\n## R1 | 已完成 | 昨天\n- 结果：不应出现")

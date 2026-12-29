@@ -53,12 +53,13 @@
 
 | 日期与提交 | 目标与样例 | 环境及输入版本 | 运行命令 | 预期及实测 | 状态与证据路径 |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-29 · 0cc0fc5 | A1–A3、A5 | 专业版 4.1.140、独立 STM32-IO-Lab 副本、WrongRead | 下文实测命令。预期识别读取错误，实际 PB12 初始化、PB13 读取 | 通过。第 67 行误读，工具返回 1 |
-| 2026-12-29 · 0cc0fc5 | A2、A3、A5、A6 | Python 3.11.2，含中文空格路径的全新本地克隆 | `python tools/verify_cases.py`。实际 4 一致、3 不一致、3 待确认，符合十项预期 | 通过。仓库预检及 62 项单元测试通过，克隆目录干净 |
-| 2026-12-29 · 0cc0fc5 | A4 · K1–K3 | OpenAI Codex 主会话 gpt-6.3-astra，另有独立会话试用 | [提问、命令与工具输出](AGENT-TRIAL.md)。正常、错读和未指定目标均按证据区分 | 通过本次试用。其他厂商未测 |
-| 2026-12-29 · e57c754 | A2、A3、A5 | 双轮平衡车和骑行码表，独立手工摘录接线 | [实测命令和边界](COMPLEX.md)。按键与灯一致，缺角色待确认，故意错接检出。码表两线一致，交换及缺标注均检出 | 通过本轮静态对照，85 和 227 个输入内容未变 |
-| 2026-12-29 · 4192f66 | A4 扩展 | DeepSeek 官方协议适配 | `python -m unittest discover -s tests -p test_deepseek.py -v` 通过 12 项模拟测试。既有配置返回 401 | 真实模型试用待可用密钥，不计入通过厂商 |
-| 2026-12-29 · 94aadca | A3、A5、A6 | Python 3.11.2，中文含空格路径的新克隆 | `python tools/preflight.py`、`python tools/verify_cases.py`、`python -m unittest discover -s tests -v` | 仓库预检、10 项案例、93 项测试均通过，工作树干净 |
+| 2026-12-29 · 0cc0fc5 | A1–A3、A5 | 专业版 4.1.140、STM32-IO-Lab 副本、WrongRead | [单页实测命令](#单页工程实测) | 预期识别错读，实际 PB12 初始化、PB13 读取 | 通过。第 67 行误读，工具返回 1 |
+| 2026-12-29 · 0cc0fc5 | A2、A3、A5、A6 | Python 3.11.2，中文含空格路径的全新克隆 | `python tools/verify_cases.py` | 4 一致、3 不一致、3 待确认，符合十项预期 | 通过。另通过仓库预检及 62 项单测，克隆目录干净 |
+| 2026-12-29 · 0cc0fc5 | A4 · K1–K3 | OpenAI Codex 主会话 gpt-6.3-astra，另有独立会话试用 | [提问与命令](AGENT-TRIAL.md) | 正常、错读、未指定目标分别得到一致、不一致、追问目标 | 通过。[三份原始结果](evidence/key/) |
+| 2026-12-29 · e57c754 | A2、A3、A5 | 双轮平衡车和骑行码表，独立手工摘录接线 | [实测命令和边界](COMPLEX.md) | 按键与灯一致，缺角色待确认，故意错接检出。码表两线一致，交换及缺标注均检出 | 通过静态对照，85 和 227 个输入内容未变 |
+| 2026-12-29 · 4192f66 | A4 扩展 | DeepSeek 官方协议适配 | `python -m unittest discover -s tests -p test_deepseek.py -v` | 12 项模拟测试通过。既有配置返回 401 | [真实模型试用](AGENT-TRIAL.md#deepseek-验证入口)待可用密钥，不计入通过厂商 |
+| 2026-12-29 · 94aadca | A3、A5、A6 | Python 3.11.2，中文含空格路径的新克隆 | `python tools/preflight.py`、`python tools/verify_cases.py`、`python -m unittest discover -s tests -v` | 仓库预检、10 项案例、93 项测试均通过 | 通过。工作树干净 |
+| 2026-12-29 · 59cf57c | R1 · A6 交叉复测 | 独立检出，Python 3.11.2 和 3.12.16 | 同上，3.12 另单测 `-p test_workbench_api.py` | B 的受限环境拒绝本机回环连接；A 用 3.11 跑通 93 项、3.12 跑通工作台 12 项 | [复核记录](progress/A.md)。受限环境的失败单独保留 |
 
 本机浏览器实测覆盖 320、390、768、1280、1500 像素宽度，分别核对提问、行号追问、切换编译目标、接线变体、平衡车输入、历史记录、缺密钥提示和 JSON 下载。另有文件选择逻辑的模拟测试，未手工操作 Windows 文件选择框。早期回环 HTTP 非法请求测试曾出现 WinError 10053，改为先限量读取请求体，校验来源后才解析，随后单测与全套复测均通过。
 
@@ -78,5 +79,6 @@ python -m pincheck --project "out/STM32-IO-Lab/STM32-IO-Lab/STM32-IO-Lab.eprj3" 
 - [ ] 赛事期间建立可公开访问的 GitHub 仓库，从启动起保留真实的 Git 记录。确认提交历史、许可和示例可以公开。
 - [x] 中文 README 包含安装步骤、运行命令、至少三个可运行案例及其预期结果。另一份干净检出能够复现。
 - [x] 完成[本地视频](VIDEO.md)，核对配音、字幕、编码与完整帧数。链接可访问性仍需发布后验证。
-- [ ] 演示视频展示用户场景、真实输入、正常操作、异常处理、验收结果和限制。检查评审期间的可访问性。
-- [ ] README 和视频简介均保留完整话题 `#嘉立创EDA AI生态热身赛`。提交前对照 [活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) 再核对一次。
+- [x] R1 本地视频展示场景、真实输入、操作、异常处理、实测输出、限制和复现方式。详见 [R1 复核](progress/A.md)。
+- [x] README 和视频简介草稿均保留完整话题 `#嘉立创EDA AI生态热身赛`。运行 `python tools/preflight.py` 可重复检查两处。
+- [ ] 正式发布后，在未登录情况下检查仓库和视频链接，确认发布简介或话题仍完整、评审期间可观看。提交前对照[活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)再核对。
