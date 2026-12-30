@@ -2,7 +2,11 @@
 
 **按键接在 PB0，初始化也是 PB0，为什么按下没反应？** 在[示例固件](examples/pincheck/key/main.c)里，判断按键状态的第 15 行实际读的是 PB1。PinCheck 会把这次读取与原理图上的 SW1、芯片 U1 的第 18 脚和宏定义逐项对照。引脚是芯片连接外部电路的接点。核对一致仅说明静态代码与信号接线对应，不能证明实物正常。
 
-2026-12-29 用户确认原申报通过，赛道为 AI Agent。现提供[项目技能](.agents/skills/pincheck/SKILL.md)与只读检查工具。[实测记录](docs/ACCEPTANCE.md)区分离线样例、真实工程、模型调用和实物验证。
+**AI Agent 赛道** · [一分钟复现](#一分钟复现) · [目标验收表](docs/ACCEPTANCE.md) · [三组案例](docs/CASES.md) · [模型实测](docs/AGENT-TRIAL.md) · [演示说明](docs/VIDEO.md)
+
+[PinCheck 技能](.agents/skills/pincheck/SKILL.md)根据提问选择检查对象，本地工具只读分析网表（电路连接清单）和 Keil 代码，给出「一致」「不一致」或「待确认」，并标明对应的接线和代码行。
+
+![按键示例中接线和初始化均为 PB0，工作台定位到 main.c 第 15 行读取了 PB1](docs/images/workbench.png)
 
 ## 打开工作台
 
@@ -23,9 +27,11 @@ python -m pincheck.workbench --open --port 0 --netlist "private/板卡.enet" --k
 
 ## 一分钟复现
 
-在项目根目录使用 Python 3.11。离线演示只用标准库，无需安装 EDA、Keil 或模型服务。先运行这一条，查看三个问题的十项对照。
+安装 [Python 3.11](https://www.python.org/downloads/) 和 [Git](https://git-scm.com/downloads)，打开终端运行以下命令。离线演示只用 Python 标准库，无需安装 EDA、Keil 或配置模型密钥。已下载源码压缩包的读者可在解压后的项目根目录直接运行最后一行。
 
 ~~~powershell
+git clone https://github.com/wddestination/PinCheck.git
+cd PinCheck
 python tools/verify_cases.py
 ~~~
 
