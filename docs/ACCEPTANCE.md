@@ -73,12 +73,24 @@ python -m pincheck --project "out/STM32-IO-Lab/STM32-IO-Lab/STM32-IO-Lab.eprj3" 
 
 实际连接为 U1 第 25 脚 PB12 经 KEY_N 接 SW1，代码却读第 26 脚 PB13。用同一包内已导出的网表另测 Match、SwapBus 和缺目标。指示灯 PA5 与 R1、D1 两段连线一致，时钟和数据交换检出两处，目标不明时列出三个候选。曾沿公共地误追到启动电阻，已排除供电和地线，并补[回归测试](../tests/test_check.py)。原件未改，未做实物功能验证。
 
+## GitHub 公开复现
+
+2026-12-30 在 Windows、Python 3.11.2 下关闭 Git 凭据助手和交互登录，从[公开仓库](https://github.com/wddestination/PinCheck)全新克隆 [`1627f37`](https://github.com/wddestination/PinCheck/commit/1627f37e981712504bf135408eea97fc23a9a506)。该版本包含此前全部 21 个提交和复现文档更新。未登录访问首页得到 HTTP 200，README、验收表和工作台截图与该提交内容逐字节一致。
+
+| 在新克隆根目录执行 | 实测 |
+| --- | --- |
+| `python tools/preflight.py` | 仓库与两处话题通过。未重新连接 EDA 编辑器 |
+| `python tools/verify_cases.py` | 三组十项全部符合预期，11 个输入文件内容未变 |
+| [README 中三条单独命令](../README.md#一分钟复现) | 指示灯一致、按键错读、显示屏两线互换，退出码依次为 0、1、1 |
+| `python -m unittest discover -s tests -q` | 97 项通过。测试后工作区干净 |
+
 ## 提交前复查
 
 - [ ] 核准目标逐项对应实测证据，明确已知限制和未完成项。
-- [ ] 赛事期间建立可公开访问的 GitHub 仓库，从启动起保留真实的 Git 记录。确认提交历史、许可和示例可以公开。
+- [x] [GitHub 公开仓库](https://github.com/wddestination/PinCheck)可匿名克隆，保留[原始开发记录](https://github.com/wddestination/PinCheck/commits/main/)。公开样例为自写静态分析输入。
+- [ ] 由项目所有者确定开源许可。仓库未附第三方固件、厂商库或原始私有工程。
 - [x] 中文 README 包含安装步骤、运行命令、至少三个可运行案例及其预期结果。另一份干净检出能够复现。
 - [x] 完成[本地视频](VIDEO.md)，核对配音、字幕、编码与完整帧数。链接可访问性仍需发布后验证。
 - [x] R1 本地视频展示场景、真实输入、操作、异常处理、实测输出、限制和复现方式。详见 [R1 复核](progress/A.md)。
 - [x] README 和视频简介草稿均保留完整话题 `#嘉立创EDA AI生态热身赛`。运行 `python tools/preflight.py` 可重复检查两处。
-- [ ] 正式发布后，在未登录情况下检查仓库和视频链接，确认发布简介或话题仍完整、评审期间可观看。提交前对照[活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)再核对。
+- [ ] 视频发布后检查未登录播放和正式简介中的完整话题。提交前再次检查仓库和视频链接，按[活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)复核。

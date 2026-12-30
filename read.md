@@ -1,5 +1,7 @@
 # PinCheck 已获批 · A 协调，B 主窗口，C 拓展窗口
 
+**2026-12-30 · [GitHub 公开仓库](https://github.com/wddestination/PinCheck)已通过[匿名复现](docs/ACCEPTANCE.md#github-公开复现)。** 本地 `main` 跟踪 `origin/main`。使用 `out/PinCheck-作品提交草稿-R2.md` 及 `out/PinCheck-参赛视频-R1.mp4`。视频尚未发布，作品未提交。
+
 **2026-12-29 · 本人确认通过的是原申报「PinCheck STM32软硬件协同检查AI助手」，AI Agent 赛道。** 参见[立项记录](docs/PLAN.md#立项记录)。BoardPilot 方案存档，旧窗口中的改题计划不再执行。双击 `PinCheck.cmd` 看示例，`PinCheck-Open.cmd` 选择本机输入。复测用 `python tools/verify_cases.py`。正式项目只读检查，不自动改图、改固件或烧录。
 
 **联合任务由当前窗口 A 分派和验收，B 接主窗口，C 接拓展窗口。** 同用一个目录与 Git 历史。先看[账户分工](docs/progress/README.md)及独立回执 [A](docs/progress/A.md) · [B](docs/progress/B.md) · [C](docs/progress/C.md)。B、C 各写自己的进度，A 统一更新本页并提交。每轮以新批次编号和任务基线为准。
@@ -15,6 +17,8 @@
 | 对外提交前 | 核对完整历史、分发许可、公开地址、视频、目标简述与模型厂商 | 只列真实验证的厂商。当前有 OpenAI Codex 工具调用证据，无 DeepSeek 实测 |
 
 ## 最近进展
+
+- 2026-12-30 R2 由 [A](docs/progress/A.md) 负责 GitHub 发布，B、C 无新任务。保留原 21 个提交，`1627f37` 补充工作台预览、克隆命令及样例来源。匿名新克隆通过预检、97 项测试和三组十项案例，README 的三条独立命令均符合预期。仓库未指定开源许可，旧 R1 交付包中的地址和草稿请以 R2 为准。
 
 - 2026-12-29 R1 多账户联合自查已完成，见 [A 验收](docs/progress/A.md)、[B 仓库复现](docs/progress/B.md)、[C 原片复核](docs/progress/C.md)。`98fe35c` 增加账户进度查看、双处话题与案例证据检查。全新检出通过 97 项测试和 10 项案例。推荐使用 `out/PinCheck-参赛视频-R1.mp4` 和 `out/PinCheck-参赛交付-R1.zip`。R1 片尾已补实际输出、功能限制和启动命令。未发布，未提交作品。
 - 2026-12-29 `e57c754` 完成[两份多模块 Keil 工程静态核对](docs/COMPLEX.md)。硬件连接取自手工摘录。平衡车按键为 PC15，指示灯为 PC14，U8 缺信号角色。码表屏幕与手册一致。未上板。`4192f66` 完成 DeepSeek 适配及模拟测试，原有配置返回 401，按用户意见暂缓真实验证。

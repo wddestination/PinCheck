@@ -1,6 +1,8 @@
 # PinCheck 多账户进度
 
-当前批次 **R1 · 参赛必备项自查**。本轮起点 `59cf57c`。以用户确认的原申报 PinCheck、AI Agent 赛道为准。
+当前批次 **R2 · GitHub 公开仓库** 已完成。由 [A](A.md) 从 `c5c3c42` 负责发布和[匿名复现](../ACCEPTANCE.md#github-公开复现)，[公开地址](https://github.com/wddestination/PinCheck)已写入本地提交草稿。B、C 本批次无任务，进度工具中无需等待其 R2 回执。
+
+**R1 · 参赛必备项自查** 已完成。起点 `59cf57c`，以下为 R1 分工。以用户确认的原申报 PinCheck、AI Agent 赛道为准。
 
 | 窗口 | R1 范围 | 独立报告 | 验收条件 |
 | --- | --- | --- | --- |
