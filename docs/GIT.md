@@ -72,7 +72,7 @@ python tools/handoff.py list
 
 ## 每次改动
 
-在项目根目录执行。下方以修改准备计划为例，替换为实际文件、工具和模型。测试失败先定位原因。显式检查 EDA 连接时，遇到客户端版本过低应记录受阻原因。
+在项目根目录执行。下方以修改准备计划为例，按实际改动替换文件名和提交说明。测试失败先定位原因。显式检查 EDA 连接时，遇到客户端版本过低应记录受阻原因。
 
 ```powershell
 git status --short --branch
@@ -83,12 +83,12 @@ python -m unittest discover -s tests -v
 git add -- docs/PLAN.md
 git diff --cached --check
 git diff --cached
-git commit -m "[Codex-GPT-6] docs: 更新本地环境验证记录"
+git commit -m "docs: 更新本地环境验证记录"
 git status --short --branch
 git log -3 --oneline
 ```
 
-- 助手用 `[工具-模型]` 标记来源，模型未知时只标工具。按改动类型使用 `docs:`、`chore:`、`feat:`、`fix:` 或 `test:`，写明实际完成的内容。每次提交应能解释为什么改动、怎样验证。无需为凑数量拆分提交。
+- 标题直接以 `docs:`、`chore:`、`feat:`、`fix:` 或 `test:` 开头，写明实际完成的内容，不加工具或模型署名。每次提交应能解释为什么改动、怎样验证。无需为凑数量拆分提交。
 - 暂存区已有他人内容时，普通 `git commit` 会带上这些改动。`git add -p` 只能筛选本次加入的内容。同文件有其他改动时先协调归属，隔离后再提交。仅撤回自己刚暂存的完整文件时，可用 `git restore --staged -- 路径`，它会保留工作区内容。
 - 想查看某次改动，用 `git show 提交号`。需要撤销已共享的提交时先审查影响，优先新增反向提交。禁止用强制推送、修改提交时间或清空历史来修饰开发过程。
 

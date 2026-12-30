@@ -1,6 +1,6 @@
 # PinCheck 按键诊断 · 模型调用实测
 
-2026-12-29，Windows，Python 3.11.2，检查工具版本 `0cc0fc5`。本轮在 OpenAI Codex 会话内调用本地工具。主会话模型标识由客户端返回，为 `gpt-6.3-astra`。另用独立 Codex 会话试用技能，该会话未取得更细版本号。两次都归入同一家厂商 OpenAI。没有单独请求计费 API，未测试 DeepSeek。这里的证据是本地工具调用与结果，不涉及模型内部推理。
+2026-12-29，Windows，Python 3.11.2，检查工具版本 `9797a77`。本轮在 OpenAI Codex 会话内调用本地工具。主会话模型标识由客户端返回，为 `gpt-6.3-astra`。另用独立 Codex 会话试用技能，该会话未取得更细版本号。两次都归入同一家厂商 OpenAI。没有单独请求计费 API，未测试 DeepSeek。这里的证据是本地工具调用与结果，不涉及模型内部推理。
 
 ## 在新目录复现
 
@@ -43,7 +43,7 @@ python -m pincheck --check key --netlist $board --keil $project --json
 
 ## DeepSeek 验证入口
 
-2026-12-29 版本 `4192f66` 提供了[官方 Chat Completions 接口](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)的适配。默认模型标识为 `deepseek-flash`。现有配置探测返回 HTTP 401，未完成真实模型双轮调用。用户确认暂时没有可用的密钥。模拟响应测试不计入厂商实绩。
+2026-12-29 版本 `1b7a826` 提供了[官方 Chat Completions 接口](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)的适配。默认模型标识为 `deepseek-flash`。现有配置探测返回 HTTP 401，未完成真实模型双轮调用。用户确认暂时没有可用的密钥。模拟响应测试不计入厂商实绩。
 
 1. 在仓库根目录执行 `python tools/deepseek_trial.py`。脚本优先读取进程环境中的 `DEEPSEEK_API_KEY`，否则在本机终端隐藏输入。直接回车取消。也可以在工作台点击「本地规则」，在密码框输入，选择「验证 K1–K3」。请勿将密钥发给助手或写入仓库。
 2. 试用只读取公开按键样例。每项最多发起两次 API 请求，合计最多六次，按模型账户用量计费。第一轮只发筛选后的现象词，由模型选择检查对象。第二轮提供三态结论、信号和引脚摘要、候选复核步骤。源码、完整提问、网表、路径和密钥不进入模型提示。
